@@ -167,7 +167,7 @@ module Alba
     def transform_key(key, transform_type:) # rubocop:disable Metrics/MethodLength
       raise Alba::Error, 'Inflector is nil. You must set inflector before transforming keys.' unless inflector
 
-      @_transformed_keys[transform_type][key] ||= begin
+      transformed_keys[transform_type][key] ||= begin
         key = key.to_s
 
         k = case transform_type
@@ -180,6 +180,26 @@ module Alba
 
         regularize_key(k)
       end
+    end
+
+    # Make Alba's configuration and the given resource classes shareable so that non-main Ractors can serialize
+    # Call it in the main Ractor after configuring Alba (backend, inflector, types) and defining resources.
+    # `register_type` raises FrozenError afterwards.
+    #
+    # @param resource_classes [Array<Class<Alba::Resource>>] classes to pass to `ractor_shareable!`
+    # @raise [Alba::Error] if Ruby has no Ractor support or something cannot be made shareable
+    # @return [Module] Alba
+    def make_shareable!(*resource_classes)
+      raise Alba::Error, 'make_shareable! requires Ruby 3.4 or later' unless RactorSupport.aware?
+
+      %i[types non_collection_types encoder inflector default_superclass].each do |name|
+        RactorSupport.shareable(instance_variable_get(:"@#{name}"))
+      rescue Ractor::IsolationError => e
+        message = "Alba #{name} cannot be made shareable (#{e.message}). Use shareable lambdas for custom encoders and types."
+        raise Alba::Error, message
+      end
+      resource_classes.each(&:ractor_shareable!)
+      self
     end
 
     # Register types, used for both builtin and custom types
@@ -311,6 +331,12 @@ module Alba
       end
 
       inflector
+    end
+
+    def transformed_keys
+      return @_transformed_keys if RactorSupport.main?
+
+      Ractor.current[:alba_transformed_keys] ||= Hash.new { |h, k| h[k] = {} }
     end
 
     def reset_transform_keys

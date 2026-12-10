@@ -14,7 +14,7 @@ module Alba
   module Resource
     # @!parse include InstanceMethods
     # @!parse extend ClassMethods
-    INTERNAL_VARIABLES = {_attributes: {}, _key: nil, _key_for_collection: nil, _meta: nil, _transform_type: :none, _transforming_root_key: false, _key_transformation_cascade: true, _on_error: nil, _on_nil: nil, _layout: nil, _collection_key: nil, _helper: nil, _resource_methods: [], _select_arity: nil, _traits: {}}.freeze # rubocop:disable Layout/LineLength
+    INTERNAL_VARIABLES = RactorSupport.shareable({_attributes: {}, _key: nil, _key_for_collection: nil, _meta: nil, _transform_type: :none, _transforming_root_key: false, _key_transformation_cascade: true, _on_error: nil, _on_nil: nil, _layout: nil, _collection_key: nil, _helper: nil, _resource_methods: [], _select_arity: nil, _traits: {}}.freeze) # rubocop:disable Layout/LineLength
     private_constant :INTERNAL_VARIABLES
 
     WITHIN_DEFAULT = Object.new.freeze
@@ -23,10 +23,17 @@ module Alba
     EMPTY_HASH = {}.freeze
     private_constant :EMPTY_HASH
 
+    SHAREABLE_HINT = 'Define the block in the class body and avoid captured local variables.'
+    private_constant :SHAREABLE_HINT
+
+    DSL_STATE_LABELS = {_attributes: 'attribute', _traits: 'trait'}.freeze
+    private_constant :DSL_STATE_LABELS
+
     # `setup` method is meta-programmatically defined here for performance.
     # @api private
     def self.included(base) # rubocop:disable Metrics/MethodLength
       super
+      raise_unless_main_ractor
       base.class_eval do
         # Initialize
         setup_method_body = +'private def _setup;'
@@ -40,6 +47,16 @@ module Alba
       end
       base.include InstanceMethods
       base.extend ClassMethods
+    end
+
+    # @api private
+    def self.raise_unless_main_ractor
+      return if RactorSupport.main?
+
+      message = 'Resource classes cannot be defined inside a non-main Ractor. ' \
+                'nested_attribute, traits and Alba.serialize with a block build classes at call time, ' \
+                'so define resources in the main Ractor and call `ractor_shareable!` on them.'
+      raise Alba::Error, message
     end
 
     # Instance methods
@@ -329,8 +346,46 @@ module Alba
       # @api private
       def inherited(subclass)
         super
+        Resource.raise_unless_main_ractor
         INTERNAL_VARIABLES.each_key { |name| subclass.instance_variable_set(:"@#{name}", instance_variable_get(:"@#{name}").dup) }
       end
+
+      # Freeze the DSL state of this class so that non-main Ractors can use it
+      # Call it once after the class is fully defined; DSL methods raise FrozenError afterwards.
+      # Resource classes used by associations are made shareable too.
+      #
+      # @raise [Alba::Error] if Ruby has no Ractor support or a block cannot be made shareable
+      # @return [self]
+      def ractor_shareable!
+        raise Alba::Error, 'ractor_shareable! requires Ruby 3.4 or later' unless RactorSupport.aware?
+        return self if Ractor.shareable?(@_attributes)
+
+        INTERNAL_VARIABLES.each_key { |name| make_dsl_state_shareable(name) }
+        associated_resource_classes.each(&:ractor_shareable!)
+        self
+      end
+
+      def associated_resource_classes
+        @_attributes.each_value.flat_map do |attribute|
+          attribute.is_a?(Association) || attribute.is_a?(ConditionalAttribute) ? attribute.resource_classes : []
+        end
+      end
+      private :associated_resource_classes
+
+      def make_dsl_state_shareable(name)
+        state = instance_variable_get(:"@#{name}")
+        label = DSL_STATE_LABELS.fetch(name) { name.to_s.delete_prefix('_') }
+        state.each { |key, value| make_shareable_or_raise(value, "#{label} :#{key}") } if state.is_a?(Hash)
+        make_shareable_or_raise(state, label)
+      end
+      private :make_dsl_state_shareable
+
+      def make_shareable_or_raise(value, label)
+        RactorSupport.shareable(value)
+      rescue ::Ractor::IsolationError => e
+        raise Alba::Error, "#{inspect}: cannot make #{label} shareable (#{e.message}). #{SHAREABLE_HINT}"
+      end
+      private :make_shareable_or_raise
 
       # Defining methods for DSLs and disable parameter number check since for users' benefits increasing params is fine
 

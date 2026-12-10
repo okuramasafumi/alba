@@ -153,6 +153,7 @@ You can find the documentation on [GitHub Pages](https://okuramasafumi.github.io
 * Circular associations control
 * Types for validation and conversion
 * Layout
+* Ractor support (Ruby 3.4+)
 * No runtime dependencies
 
 ## Usage
@@ -1684,6 +1685,28 @@ end
 ```
 
 Within `helper` block, all methods should be defined without `self.`.
+
+### Ractor support
+
+Resource classes keep their DSL state in class instance variables, which non-main Ractors cannot read unless the values are shareable. Define resources in the main Ractor, then freeze them once with `Alba.make_shareable!` (configuration and the given classes) or `ractor_shareable!` (one class):
+
+```ruby
+Alba.inflector = :dry # ActiveSupport's inflector is not Ractor-safe
+class UserResource
+  include Alba::Resource
+
+  attributes :id, :name
+  attribute(:upper) { |user| user.name.upcase }
+end
+
+Alba.make_shareable!(UserResource)
+ractor = Ractor.new(user) { |u| UserResource.new(u).serialize }
+ractor.value
+```
+
+* Call it after all configuration (backend, inflector, `register_type`); `register_type` and the DSL methods raise `FrozenError` afterwards, and settings changed later are not seen by running Ractors. A subclass of a frozen class stays mutable.
+* Blocks must be shareable: define them in the class body and do not capture local variables. Otherwise `ractor_shareable!` raises `Alba::Error` naming the class and the attribute.
+* `nested_attribute`, traits and `Alba.serialize` with a block build classes at call time, so they raise `Alba::Error` inside a non-main Ractor. The `:active_support` backend and inflector use ActiveSupport internals that are not Ractor-safe.
 
 ### Experimental: modification API
 

@@ -71,6 +71,11 @@ module Alba
       end
     end
 
+    # @return [Array<Class>] resource classes this association holds directly
+    def resource_classes
+      [@resource].grep(Class)
+    end
+
     private
 
     def object_from(target, params)
@@ -88,11 +93,17 @@ module Alba
       when Class
         resource
       when Symbol, String
-        self.class.const_cache.fetch(resource) do
-          self.class.const_cache[resource] = Object.const_get(resource)
-        end
+        const_get_with_cache(resource)
       else
         raise Error, "Unexpected resource type: #{resource.class}"
+      end
+    end
+
+    def const_get_with_cache(name)
+      return Object.const_get(name) unless RactorSupport.main?
+
+      self.class.const_cache.fetch(name) do
+        self.class.const_cache[name] = Object.const_get(name)
       end
     end
 
