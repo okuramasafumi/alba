@@ -8,11 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Ractor support: `Alba.make_shareable!` and `Alba::Resource.ractor_shareable!` let non-main Ractors serialize with resources defined in main (Ruby 3.4+) [No PR](https://github.com/okuramasafumi/alba)
+- Ractor support: `Alba.make_shareable!` and `Alba::Resource.ractor_shareable!` let non-main Ractors serialize with resources defined in main (Ruby 3.4+) [#608](https://github.com/okuramasafumi/alba/pull/608)
 
 ### Changed
 
-- `Resource.inherited` copies DSL state with `dup` and `Association` no longer memoizes its resource class, with no change in behaviour [No PR](https://github.com/okuramasafumi/alba)
+- `Resource.inherited` copies DSL state with `dup` and `Association` no longer memoizes its resource class, with no change in behaviour [#608](https://github.com/okuramasafumi/alba/pull/608)
 
 ## 4.0.3 2026-11-07
 
