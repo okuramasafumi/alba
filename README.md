@@ -153,6 +153,7 @@ You can find the documentation on [GitHub Pages](https://okuramasafumi.github.io
 * Circular associations control
 * Types for validation and conversion
 * Layout
+* Ractor support (Ruby 3.4+)
 * No runtime dependencies
 
 ## Usage
@@ -1684,6 +1685,28 @@ end
 ```
 
 Within `helper` block, all methods should be defined without `self.`.
+
+### Ractor support
+
+Resource classes keep their DSL state in class instance variables, which non-main Ractors cannot read unless the values are shareable. Define resources in the main Ractor, then freeze them once with `Alba.make_shareable!` (configuration and the given classes) or `ractor_shareable!` (one class):
+
+```ruby
+Alba.inflector = :dry # ActiveSupport's inflector is not Ractor-safe
+class UserResource
+  include Alba::Resource
+
+  attributes :id, :name
+  attribute(:upper) { |user| user.name.upcase }
+end
+
+Alba.make_shareable!(UserResource)
+ractor = Ractor.new(user) { |u| UserResource.new(u).serialize }
+ractor.value # Ruby 4.0; use ractor.take on 3.4
+```
+
+* Call it after all configuration (backend, inflector, `register_type`) and after defining the class. The prepared class is frozen, so DSL methods (`attributes`, `meta`, `root_key` and so on) and `def` raise `FrozenError`, as does `register_type` after `Alba.make_shareable!`, which also freezes the type registry (`ractor_shareable!` alone does not). A subclass of a frozen class stays mutable. Changing Alba configuration (backend, inflector, encoder and so on) after preparation is not supported.
+* Blocks must be shareable: define them in the class body and do not capture local variables. Otherwise `ractor_shareable!` raises `Alba::Error` naming the class and the attribute.
+* `nested_attribute`, traits and `Alba.serialize` with a block build classes at call time, so they raise `Alba::Error` inside a non-main Ractor. The `:active_support` backend and inflector use ActiveSupport internals that are not Ractor-safe.
 
 ### Experimental: modification API
 

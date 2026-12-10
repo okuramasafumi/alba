@@ -61,6 +61,7 @@ module Alba
   def self.register_type: (Symbol | Class, ?check: Alba::Type::check, ?converter: Alba::Type::converter, ?auto_convert: bool) -> void
   def self.find_type: (Symbol | Class) -> Type
   def self.reset!: () -> void
+  def self.make_shareable!: (*resource_class resource_classes) -> singleton(Alba)
   def self.resource_for: (untyped, ?params: generic_hash, ?with: with_type) -> Resource::_InstanceMethods
                        | (untyped, ?params: generic_hash, ?with: with_type) ?{ () [self: singleton(Resource)] -> void } -> untyped
 
@@ -72,6 +73,7 @@ module Alba
   def self.default_encoder: () -> encoder_type
   def self.hashify_collection: (Enumerable[untyped], with_type, root_key_type) ?{ () [self: singleton(Resource)] -> void } -> (Array[serializable_hash_type] | Hash[root_key_type, Array[serializable_hash_type]])
   def self.validate_inflector: (_Inflector) -> _Inflector
+  def self.transformed_keys: () -> Hash[transform_type, Hash[String | Symbol, key_type]]
   def self.reset_transform_keys: () -> Hash[transform_type, Hash[String | Symbol, key_type]]
   def self.resolved_default_superclass: () -> untyped
   def self.register_default_types: () -> void
