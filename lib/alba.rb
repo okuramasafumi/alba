@@ -2,6 +2,7 @@
 
 require 'json'
 require_relative 'alba/version'
+require_relative 'alba/ractor_support'
 require_relative 'alba/errors'
 require_relative 'alba/resource'
 require_relative 'alba/deprecation'
@@ -273,9 +274,9 @@ module Alba
       require 'oj'
       case mode
       when :default
-        ->(hash) { Oj.dump(hash) }
+        RactorSupport.shareable(->(hash) { Oj.dump(hash) })
       else
-        ->(hash) { Oj.dump(hash, mode: mode) }
+        RactorSupport.shareable(->(hash) { Oj.dump(hash, mode: mode) })
       end
     rescue LoadError
       Kernel.warn '`Oj` is not installed, falling back to default JSON encoder.'
@@ -284,16 +285,14 @@ module Alba
 
     def try_active_support
       require 'active_support/json'
-      ->(hash) { ActiveSupport::JSON.encode(hash) }
+      RactorSupport.shareable(->(hash) { ActiveSupport::JSON.encode(hash) })
     rescue LoadError
       Kernel.warn '`ActiveSupport` is not installed, falling back to default JSON encoder.'
       default_encoder
     end
 
     def default_encoder
-      lambda do |hash|
-        JSON.generate(hash)
-      end
+      RactorSupport.shareable(->(hash) { JSON.generate(hash) })
     end
 
     def hashify_collection(collection, with, root_key, &block)

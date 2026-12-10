@@ -329,7 +329,7 @@ module Alba
       # @api private
       def inherited(subclass)
         super
-        INTERNAL_VARIABLES.each_key { |name| subclass.instance_variable_set(:"@#{name}", instance_variable_get(:"@#{name}").clone) }
+        INTERNAL_VARIABLES.each_key { |name| subclass.instance_variable_set(:"@#{name}", instance_variable_get(:"@#{name}").dup) }
       end
 
       # Defining methods for DSLs and disable parameter number check since for users' benefits increasing params is fine

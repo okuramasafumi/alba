@@ -113,8 +113,7 @@ module Alba
     end
 
     def to_h_with_constantize_resource(object, within, params)
-      @resource = constantize(@resource)
-      @resource.new(object, params: params, within: within, with_traits: @with_traits).to_h
+      constantize(@resource).new(object, params: params, within: within, with_traits: @with_traits).to_h
     end
   end
 end
