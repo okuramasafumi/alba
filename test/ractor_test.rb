@@ -225,6 +225,67 @@ class RactorTest < Minitest::Test
     assert_predicate b, :frozen?
   end
 
+  def unshareable_resource
+    Class.new do
+      include Alba::Resource
+
+      captured = []
+      on_nil { captured }
+    end
+  end
+
+  def test_retry_from_a_class_frozen_in_a_failed_cycle_checks_the_whole_graph
+    a = Class.new { include Alba::Resource }
+    b = Class.new { include Alba::Resource }
+    bad = unshareable_resource
+    a.one :b, resource: b
+    a.one :c, resource: bad
+    b.one :a, resource: a
+
+    assert_raises(Alba::Error) { a.ractor_shareable! }
+    assert_raises(Alba::Error) { b.ractor_shareable! }
+    refute_predicate b, :frozen?
+  end
+
+  def test_retry_after_a_failed_association_does_not_raise_frozen_error
+    bad = unshareable_resource
+    parent = Class.new { include Alba::Resource }
+    parent.one :child, resource: bad
+
+    2.times { assert_raises(Alba::Error) { parent.ractor_shareable! } }
+  end
+
+  def test_attribute_named_encode_still_reads_the_target_after_ractor_shareable
+    klass = Class.new do
+      include Alba::Resource
+
+      attributes :encode
+    end
+    target = Struct.new(:encode).new('original')
+    klass.ractor_shareable!
+
+    assert_equal '{"encode":"original"}', klass.new(target).serialize
+    assert_empty klass._resource_methods
+  end
+
+  def test_ractor_shareable_prepares_the_class_the_name_resolves_to_now
+    RactorFixtures.const_set(:TmpChild, Class.new { include Alba::Resource })
+    parent = Class.new do
+      include Alba::Resource
+
+      many :kids, resource: 'RactorFixtures::TmpChild'
+    end
+    parent.new(Struct.new(:kids).new([])).serialize
+    RactorFixtures.__send__(:remove_const, :TmpChild)
+    replacement = Class.new { include Alba::Resource }
+    RactorFixtures.const_set(:TmpChild, replacement)
+    parent.ractor_shareable!
+
+    assert_predicate replacement, :frozen?
+  ensure
+    RactorFixtures.__send__(:remove_const, :TmpChild) if RactorFixtures.const_defined?(:TmpChild)
+  end
+
   def test_unsupported_forms_raise_a_clear_error_in_a_non_main_ractor
     Alba.make_shareable!(RactorFixtures::PostResource)
     RactorFixtures::NestedResource.ractor_shareable!

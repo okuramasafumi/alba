@@ -333,6 +333,8 @@ module Alba
 
       # This `method_added` is used for defining "resource methods"
       def method_added(method_name)
+        return super if @_alba_binding_encoder
+
         case method_name
         when :select
           @_select_arity = instance_method(:select).arity
@@ -361,20 +363,25 @@ module Alba
       def ractor_shareable!
         raise Alba::Error, 'ractor_shareable! requires Ruby 3.4 or later' unless RactorSupport.aware?
 
-        prepare_for_ractors([])
+        classes = collect_for_ractors([])
+        classes.each(&:prepare_dsl_state)
+        classes.each(&:freeze)
         self
       end
 
       # @api private
-      def prepare_for_ractors(in_progress)
-        return if frozen? && Ractor.shareable?(@_attributes)
-        return if in_progress.include?(self)
+      def collect_for_ractors(seen)
+        return seen if seen.include?(self) || (frozen? && Ractor.shareable?(@_attributes))
 
-        in_progress << self
+        seen << self
+        associated_resource_classes.each { |klass| klass.collect_for_ractors(seen) }
+        seen
+      end
+
+      # @api private
+      def prepare_dsl_state
         rebind_encoder
         INTERNAL_VARIABLES.each_key { |name| make_dsl_state_shareable(name) }
-        associated_resource_classes.each { |klass| klass.prepare_for_ractors(in_progress) }
-        freeze
       end
 
       def associated_resource_classes
@@ -385,7 +392,11 @@ module Alba
       private :associated_resource_classes
 
       def rebind_encoder
-        define_method(:encode, make_shareable_or_raise(instance_variable_get(:@_alba_encoder), 'encoder')) # steep:ignore NoMethod
+        encoder = make_shareable_or_raise(instance_variable_get(:@_alba_encoder), 'encoder')
+        @_alba_binding_encoder = true
+        define_method(:encode, encoder) # steep:ignore NoMethod
+      ensure
+        @_alba_binding_encoder = false
       end
       private :rebind_encoder
 

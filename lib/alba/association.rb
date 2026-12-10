@@ -73,7 +73,11 @@ module Alba
 
     # @return [Array<Class>] the resource class this association points to, resolving a String or Symbol name
     def resource_classes
-      @resource.is_a?(Proc) ? [] : [constantize(@resource)]
+      case @resource
+      when Proc then []
+      when Symbol, String then [Object.const_get(@resource)]
+      else [constantize(@resource)]
+      end
     end
 
     private

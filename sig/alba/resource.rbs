@@ -28,7 +28,8 @@ module Alba
       def method_added: (Symbol) -> void
       def inherited: (Class) -> void
       def ractor_shareable!: () -> self
-      def prepare_for_ractors: (Array[untyped] in_progress) -> void
+      def collect_for_ractors: (Array[untyped] seen) -> Array[untyped]
+      def prepare_dsl_state: () -> void
       def rebind_encoder: () -> void
       def associated_resource_classes: () -> Array[untyped]
       def make_dsl_state_shareable: (Symbol name) -> void
@@ -135,6 +136,7 @@ module Alba
       @_collection_key: key_type
       @_helper: Module?
       @_resource_methods: Array[Symbol]
+      @_alba_binding_encoder: bool?
       @_select_arity: Integer?
       @_traits: Hash[Symbol, Proc]
 
