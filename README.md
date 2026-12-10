@@ -1701,10 +1701,10 @@ end
 
 Alba.make_shareable!(UserResource)
 ractor = Ractor.new(user) { |u| UserResource.new(u).serialize }
-ractor.value
+ractor.value # Ruby 4.0; use ractor.take on 3.4
 ```
 
-* Call it after all configuration (backend, inflector, `register_type`); `register_type` and the DSL methods raise `FrozenError` afterwards, and settings changed later are not seen by running Ractors. A subclass of a frozen class stays mutable.
+* Call it after all configuration (backend, inflector, `register_type`) and after defining the class. The prepared class is frozen, so DSL methods (`attributes`, `meta`, `root_key` and so on) and `def` raise `FrozenError`, as does `register_type`. A subclass of a frozen class stays mutable. Settings changed later are not seen by running Ractors.
 * Blocks must be shareable: define them in the class body and do not capture local variables. Otherwise `ractor_shareable!` raises `Alba::Error` naming the class and the attribute.
 * `nested_attribute`, traits and `Alba.serialize` with a block build classes at call time, so they raise `Alba::Error` inside a non-main Ractor. The `:active_support` backend and inflector use ActiveSupport internals that are not Ractor-safe.
 
