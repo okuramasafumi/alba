@@ -65,7 +65,9 @@ module RactorFixtures
     attributes :email
   end
 
-  OBJECT = Ractor.make_shareable(User.new(1, 'ann', nil, [Post.new(1, 'a')]))
+  ENCODER = ->(hash) { JSON.generate(hash) }
+
+  OBJECT = Ractor.make_shareable(User.new(1, 'ann', nil, [Post.new(1, 'a')])) if defined?(Ractor::Port)
 
   def self.serialize_all
     [
@@ -88,6 +90,11 @@ class RactorTest < Minitest::Test
 
   def in_ractor(&block)
     Ractor.new(&block).value
+  end
+
+  def serialize_in_ractor(resource_class)
+    Ractor.new(resource_class) { |klass| klass.new(RactorFixtures::OBJECT).serialize }
+          .value
   end
 
   def test_resources_serialize_in_a_non_main_ractor
@@ -157,6 +164,67 @@ class RactorTest < Minitest::Test
     assert_includes error.message, 'encoder'
   end
 
+  def test_encoder_assigned_before_the_resource_is_defined_is_rebound
+    Alba.encoder = RactorFixtures::ENCODER
+    klass = Class.new do
+      include Alba::Resource
+
+      attributes :id
+    end
+    Alba.make_shareable!(klass)
+
+    assert_equal '{"id":1}', serialize_in_ractor(klass)
+  end
+
+  def test_named_association_resources_are_made_shareable
+    child = Class.new do
+      include Alba::Resource
+
+      attributes :id, :title
+    end
+    RactorFixtures.const_set(:TmpChild, child)
+    parent = Class.new do
+      include Alba::Resource
+
+      one :first, resource: 'RactorFixtures::TmpChild', source: proc { |_params| posts.first }
+    end
+    Alba.make_shareable!(parent)
+
+    assert_equal '{"first":{"id":1,"title":"a"}}', serialize_in_ractor(parent)
+  ensure
+    RactorFixtures.__send__(:remove_const, :TmpChild) if RactorFixtures.const_defined?(:TmpChild)
+  end
+
+  def test_failed_ractor_shareable_raises_again_on_retry
+    klass = Class.new do
+      include Alba::Resource
+
+      attributes :id
+      captured = []
+      on_nil { captured }
+    end
+
+    2.times { assert_raises(Alba::Error) { klass.ractor_shareable! } }
+  end
+
+  def test_dsl_methods_raise_after_ractor_shareable
+    klass = Class.new { include Alba::Resource }
+    klass.ractor_shareable!
+
+    assert_raises(FrozenError) { klass.meta(:extra) { {a: 1} } }
+    assert_raises(FrozenError) { klass.root_key(:x) }
+  end
+
+  def test_cyclic_associations_are_made_shareable
+    a = Class.new { include Alba::Resource }
+    b = Class.new { include Alba::Resource }
+    a.one :b, resource: b
+    b.one :a, resource: a
+
+    assert_same a, a.ractor_shareable!
+    assert_predicate b, :frozen?
+  end
+
   def test_unsupported_forms_raise_a_clear_error_in_a_non_main_ractor
     Alba.make_shareable!(RactorFixtures::PostResource)
     RactorFixtures::NestedResource.ractor_shareable!
@@ -177,5 +245,32 @@ class RactorTest < Minitest::Test
     end
 
     assert(messages.all? { |m| m&.start_with?('Resource classes cannot be defined inside a non-main Ractor') })
+  end
+end
+
+class AssociationKeyTransformationTest < Minitest::Test
+  def test_transform_keys_bang_works_after_a_named_association_is_serialized
+    with_inflector(:dry) do
+      RactorFixtures.const_set(
+        :TmpKeyChild,
+        Class.new do
+          include Alba::Resource
+
+          attributes :id, :title
+        end
+      )
+
+      parent = Class.new do
+        include Alba::Resource
+
+        one :first, resource: 'RactorFixtures::TmpKeyChild', source: proc { |_params| posts.first }
+      end
+      parent.new(RactorFixtures::User.new(1, 'a', nil, [RactorFixtures::Post.new(1, 'a')])).serialize
+      parent.transform_keys!(:camel)
+
+      assert_equal '{"first":{"Id":1,"Title":"a"}}', parent.new(RactorFixtures::User.new(1, 'a', nil, [RactorFixtures::Post.new(1, 'a')])).serialize
+    ensure
+      RactorFixtures.__send__(:remove_const, :TmpKeyChild)
+    end
   end
 end

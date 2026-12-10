@@ -48,7 +48,7 @@ module Alba
     # @param type [String, Symbol] one of `snake`, `:camel`, `:lower_camel`, `:dash` and `none`
     # @return [void]
     def key_transformation=(type)
-      @resource.transform_keys(type) unless @resource.is_a?(Proc)
+      constantize(@resource).transform_keys(type) unless @resource.is_a?(Proc)
     end
 
     # Recursively converts an object into a Hash
@@ -71,9 +71,9 @@ module Alba
       end
     end
 
-    # @return [Array<Class>] resource classes this association holds directly
+    # @return [Array<Class>] the resource class this association points to, resolving a String or Symbol name
     def resource_classes
-      [@resource].grep(Class)
+      @resource.is_a?(Proc) ? [] : [constantize(@resource)]
     end
 
     private

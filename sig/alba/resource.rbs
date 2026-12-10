@@ -28,9 +28,11 @@ module Alba
       def method_added: (Symbol) -> void
       def inherited: (Class) -> void
       def ractor_shareable!: () -> self
+      def prepare_for_ractors: (Array[untyped] in_progress) -> void
+      def rebind_encoder: () -> void
       def associated_resource_classes: () -> Array[untyped]
       def make_dsl_state_shareable: (Symbol name) -> void
-      def make_shareable_or_raise: (untyped value, String label) -> void
+      def make_shareable_or_raise: (untyped value, String label) -> untyped
       def attributes: (*(Symbol | String), ?if: instance_proc | Symbol | nil, **untyped) -> void
       def assign_attributes: (Array[Symbol | String], instance_proc | Symbol | nil) -> void
       def assign_attributes_with_types: (Hash[Symbol | String, untyped], instance_proc | Symbol | nil) ?{ (untyped) [self: InstanceMethods] -> untyped } -> void

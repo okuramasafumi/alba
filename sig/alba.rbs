@@ -61,7 +61,7 @@ module Alba
   def self.register_type: (Symbol | Class, ?check: Alba::Type::check, ?converter: Alba::Type::converter, ?auto_convert: bool) -> void
   def self.find_type: (Symbol | Class) -> Type
   def self.reset!: () -> void
-  def self.make_shareable!: (*singleton(Resource) resource_classes) -> singleton(Alba)
+  def self.make_shareable!: (*resource_class resource_classes) -> singleton(Alba)
   def self.resource_for: (untyped, ?params: generic_hash, ?with: with_type) -> Resource::_InstanceMethods
                        | (untyped, ?params: generic_hash, ?with: with_type) ?{ () [self: singleton(Resource)] -> void } -> untyped
 

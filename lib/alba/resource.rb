@@ -43,6 +43,7 @@ module Alba
         end
         setup_method_body << 'end'
         class_eval(setup_method_body, __FILE__, __LINE__ + 1)
+        instance_variable_set(:@_alba_encoder, Alba.encoder)
         define_method(:encode, Alba.encoder)
       end
       base.include InstanceMethods
@@ -347,22 +348,33 @@ module Alba
       def inherited(subclass)
         super
         Resource.raise_unless_main_ractor
+        subclass.instance_variable_set(:@_alba_encoder, instance_variable_get(:@_alba_encoder))
         INTERNAL_VARIABLES.each_key { |name| subclass.instance_variable_set(:"@#{name}", instance_variable_get(:"@#{name}").dup) }
       end
 
-      # Freeze the DSL state of this class so that non-main Ractors can use it
-      # Call it once after the class is fully defined; DSL methods raise FrozenError afterwards.
-      # Resource classes used by associations are made shareable too.
+      # Freeze this class so that non-main Ractors can use it
+      # Call it once after the class is fully defined. The class and its DSL state are frozen,
+      # so DSL methods raise FrozenError afterwards. Resource classes used by associations are made shareable too.
       #
       # @raise [Alba::Error] if Ruby has no Ractor support or a block cannot be made shareable
       # @return [self]
       def ractor_shareable!
         raise Alba::Error, 'ractor_shareable! requires Ruby 3.4 or later' unless RactorSupport.aware?
-        return self if Ractor.shareable?(@_attributes)
 
-        INTERNAL_VARIABLES.each_key { |name| make_dsl_state_shareable(name) }
-        associated_resource_classes.each(&:ractor_shareable!)
+        prepare_for_ractors([])
         self
+      end
+
+      # @api private
+      def prepare_for_ractors(in_progress)
+        return if frozen? && Ractor.shareable?(@_attributes)
+        return if in_progress.include?(self)
+
+        in_progress << self
+        rebind_encoder
+        INTERNAL_VARIABLES.each_key { |name| make_dsl_state_shareable(name) }
+        associated_resource_classes.each { |klass| klass.prepare_for_ractors(in_progress) }
+        freeze
       end
 
       def associated_resource_classes
@@ -371,6 +383,11 @@ module Alba
         end
       end
       private :associated_resource_classes
+
+      def rebind_encoder
+        define_method(:encode, make_shareable_or_raise(instance_variable_get(:@_alba_encoder), 'encoder')) # steep:ignore NoMethod
+      end
+      private :rebind_encoder
 
       def make_dsl_state_shareable(name)
         state = instance_variable_get(:"@#{name}")
