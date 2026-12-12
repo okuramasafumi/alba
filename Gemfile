@@ -11,7 +11,6 @@ gem 'dry-inflector', require: false # For inflection
 gem 'ffaker', require: false # For testing
 gem 'json', json_version, require: false # Specified here so that version 2 is used for Ruby 3.1
 gem 'minitest', minitest_version # For test
-gem 'pbt', '~> 0.7.0', require: false # For property-based testing
 gem 'railties', require: false # For Rails integration testing
 gem 'rake', '~> 13.0' # For test and automation
 gem 'rubocop', '~> 1.93.0', require: false # For lint
@@ -24,8 +23,12 @@ gem 'simplecov', simplecov_version, require: false # For test coverage
 gem 'simplecov-cobertura', require: false # For test coverage
 gem 'yard', require: false # For documentation
 
-# Bundler resolves excluded groups too; Steep 2.1 requires Ruby 3.3 or newer.
+# Bundler resolves excluded groups too; pbt 1.0 and Steep 2.1 require Ruby 3.3 or newer.
 if RUBY_VERSION >= '3.3.0'
+  group :pbt do
+    gem 'pbt', '~> 1.0', require: false # For property-based testing
+  end
+
   group :type do
     gem 'rbs', '~> 4.0', require: false # For type signatures
     gem 'steep', '~> 2.1', require: false # For type checking
