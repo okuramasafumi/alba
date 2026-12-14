@@ -10,8 +10,19 @@ end
 Rake::TestTask.new(:test) do |t|
   t.libs << 'test'
   t.libs << 'lib'
-  file_list = ENV['BUNDLE_GEMFILE'] == File.expand_path('Gemfile') ? FileList['test/**/*_test.rb'] : FileList['test/dependencies/test_dependencies.rb']
+  file_list = if ENV['BUNDLE_GEMFILE'] == File.expand_path('Gemfile')
+                FileList['test/**/*_test.rb'].exclude('test/pbt/**/*_test.rb')
+              else
+                FileList['test/dependencies/test_dependencies.rb']
+              end
   t.test_files = file_list
+end
+
+Rake::TestTask.new(:pbt) do |t|
+  t.description = 'Run property-based tests'
+  t.libs << 'test'
+  t.libs << 'lib'
+  t.test_files = FileList['test/pbt/**/*_test.rb']
 end
 
 begin

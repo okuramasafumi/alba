@@ -25,7 +25,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env: # $BUNDLE_GEMFILE must be set at the job level, so it is set for all steps
       BUNDLE_GEMFILE: ${{ (matrix.gemfile == 'without_active_support' && 'gemfiles/without_active_support.gemfile') || (matrix.gemfile == 'without_oj' && 'gemfiles/without_oj.gemfile') || null }}
-      BUNDLE_WITHOUT: type
+      BUNDLE_WITHOUT: type:pbt
     steps:
     - uses: actions/checkout@v7.0.1
     - name: Set up Ruby
@@ -41,6 +41,21 @@ jobs:
       with:
         files: ./coverage/coverage.xml
         token: ${{ secrets.CODECOV_TOKEN }}
+
+  pbt:
+    runs-on: ubuntu-latest
+    env:
+      BUNDLE_WITHOUT: type
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '4.0'
+        bundler-cache: true
+    - name: Run property-based tests
+      run: |
+        bundle exec rake pbt
 
   typecheck:
     runs-on: ubuntu-latest
