@@ -8,6 +8,10 @@ module Alba
     WITHIN_DEFAULT: Object
     EMPTY_HASH: generic_hash
 
+    module Setup
+      def _setup: () -> void
+    end
+
     def self.included: (Class) -> void
 
     interface _InstanceMethods

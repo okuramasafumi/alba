@@ -42,6 +42,19 @@ class ResourceTest < Minitest::Test
     assert_raises(ArgumentError) { FooResource.new(@foo, select: method(:itself)) }
   end
 
+  def test_setup_stays_private_on_each_resource_class
+    assert_includes BarResource.private_instance_methods(false), :_setup
+  end
+
+  def test_setup_reads_the_subclass_configuration_at_initialization
+    resource = Class.new(BarResource)
+    before = resource.new(@bar)
+    resource.root_key :bar
+
+    assert_equal '{"id":1}', before.serialize
+    assert_equal '{"bar":{"id":1}}', resource.new(@bar).serialize
+  end
+
   def test_as_json
     assert_equal(
       {'foo' => {'id' => 1, 'bar_size' => 1, 'bars' => [{'id' => 1}]}}, # rubocop:disable Style/StringHashKeys

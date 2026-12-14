@@ -23,19 +23,23 @@ module Alba
     EMPTY_HASH = {}.freeze
     private_constant :EMPTY_HASH
 
-    # `setup` method is meta-programmatically defined here for performance.
+    # Compile _setup once, even when inline serialization creates a class per record.
+    module Setup
+      assignments = INTERNAL_VARIABLES.each_key.map { |name| "@#{name} = self.class.#{name}" }
+      source = "def _setup;#{assignments.join(';')};end"
+      module_eval(source, __FILE__, __LINE__)
+    end
+    private_constant :Setup
+
     # @api private
-    def self.included(base) # rubocop:disable Metrics/MethodLength
+    def self.included(base)
       super
       base.class_eval do
         # Initialize
-        setup_method_body = +'private def _setup;'
         INTERNAL_VARIABLES.each do |name, initial|
           instance_variable_set(:"@#{name}", initial.dup) unless instance_variable_defined?(:"@#{name}")
-          setup_method_body << "@#{name} = self.class.#{name};"
         end
-        setup_method_body << 'end'
-        class_eval(setup_method_body, __FILE__, __LINE__ + 1)
+        private(define_method(:_setup, Setup.instance_method(:_setup)))
         define_method(:encode, Alba.encoder)
       end
       base.include InstanceMethods
