@@ -5,12 +5,10 @@ module Alba
     type metadata_proc = ^() [self: InstanceMethods] -> generic_hash
 
     INTERNAL_VARIABLES: Hash[Symbol, untyped]
+    DEFAULT_IVARS: Hash[Symbol, untyped]
+    SETUP_SOURCE: String
     WITHIN_DEFAULT: Object
     EMPTY_HASH: generic_hash
-
-    module Setup
-      def _setup: () -> void
-    end
 
     def self.included: (Class) -> void
 
