@@ -29,8 +29,7 @@ module Alba
     private_constant :DEFAULT_IVARS
 
     # Share the source but let Ruby specialize _setup for each resource class.
-    assignments = INTERNAL_VARIABLES.each_key.map { |name| "@#{name} = self.class.#{name}" }
-    SETUP_SOURCE = "private def _setup;#{assignments.join(';')};end".freeze
+    SETUP_SOURCE = ['private def _setup', *INTERNAL_VARIABLES.keys.map { |name| "@#{name} = self.class.#{name}" }, 'end'].join(';').freeze
     private_constant :SETUP_SOURCE
 
     # @api private
