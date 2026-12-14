@@ -1,0 +1,9 @@
+module Alba
+  module RactorSupport
+    AWARE: bool
+
+    def self.main?: () -> boolish
+    def self.aware?: () -> bool
+    def self.shareable: (untyped object) -> untyped
+  end
+end

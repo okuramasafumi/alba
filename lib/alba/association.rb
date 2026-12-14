@@ -48,7 +48,7 @@ module Alba
     # @param type [String, Symbol] one of `snake`, `:camel`, `:lower_camel`, `:dash` and `none`
     # @return [void]
     def key_transformation=(type)
-      @resource.transform_keys(type) unless @resource.is_a?(Proc)
+      constantize(@resource).transform_keys(type) unless @resource.is_a?(Proc)
     end
 
     # Recursively converts an object into a Hash
@@ -71,6 +71,15 @@ module Alba
       end
     end
 
+    # @return [Array<Class>] the resource class this association points to, resolving a String or Symbol name
+    def resource_classes
+      case @resource
+      when Proc then []
+      when Symbol, String then [Object.const_get(@resource)]
+      else [constantize(@resource)]
+      end
+    end
+
     private
 
     def object_from(target, params)
@@ -88,11 +97,17 @@ module Alba
       when Class
         resource
       when Symbol, String
-        self.class.const_cache.fetch(resource) do
-          self.class.const_cache[resource] = Object.const_get(resource)
-        end
+        const_get_with_cache(resource)
       else
         raise Error, "Unexpected resource type: #{resource.class}"
+      end
+    end
+
+    def const_get_with_cache(name)
+      return Object.const_get(name) unless RactorSupport.main?
+
+      self.class.const_cache.fetch(name) do
+        self.class.const_cache[name] = Object.const_get(name)
       end
     end
 
@@ -113,8 +128,7 @@ module Alba
     end
 
     def to_h_with_constantize_resource(object, within, params)
-      @resource = constantize(@resource)
-      @resource.new(object, params: params, within: within, with_traits: @with_traits).to_h
+      constantize(@resource).new(object, params: params, within: within, with_traits: @with_traits).to_h
     end
   end
 end

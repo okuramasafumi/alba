@@ -30,6 +30,11 @@ module Alba
       fetched_attribute
     end
 
+    # @return [Array<Class>] resource classes the wrapped attribute holds directly
+    def resource_classes
+      @body.respond_to?(:resource_classes) ? @body.resource_classes : []
+    end
+
     private
 
     def condition_passes?(resource, object)
