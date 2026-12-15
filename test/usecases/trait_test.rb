@@ -193,4 +193,154 @@ class TraitTest < Minitest::Test
       UserResourceWithOverride.new(@user, with_traits: [:with_greeting]).serialize
     )
   end
+
+  def test_trait_body_is_evaluated_once_for_a_collection
+    evaluations = 0
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :id
+
+      trait :counted do
+        evaluations += 1
+        attributes :name
+      end
+    end
+    users = [@user, User.new(2, 'Foo', 'foo@example.com'), User.new(3, 'Bar', 'bar@example.com')]
+
+    assert_equal(
+      '[{"id":1,"name":"Masafumi OKURA"},{"id":2,"name":"Foo"},{"id":3,"name":"Bar"}]',
+      resource_class.new(users, with_traits: :counted).serialize
+    )
+    assert_equal 1, evaluations
+  end
+
+  def test_trait_body_is_evaluated_again_for_every_new_resource
+    evaluations = 0
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :id
+
+      trait :counted do
+        evaluations += 1
+        attributes :name
+      end
+    end
+
+    3.times { resource_class.new(@user, with_traits: :counted).serialize }
+
+    assert_equal 3, evaluations
+  end
+
+  def test_trait_body_condition_follows_the_state_at_the_time_of_serialization
+    with_name = true
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :id
+
+      trait :optional_name do
+        attributes :name if with_name
+      end
+    end
+
+    assert_equal '{"id":1,"name":"Masafumi OKURA"}', resource_class.new(@user, with_traits: :optional_name).serialize
+    with_name = false
+    assert_equal '{"id":1}', resource_class.new(@user, with_traits: :optional_name).serialize
+  end
+
+  def test_each_trait_of_a_collection_is_evaluated_once
+    evaluations = Hash.new(0)
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :id
+
+      trait :with_name do
+        evaluations[:with_name] += 1
+        attributes :name
+      end
+
+      trait :with_email do
+        evaluations[:with_email] += 1
+        attributes :email
+      end
+    end
+    users = [@user, User.new(2, 'Foo', 'foo@example.com')]
+
+    assert_equal(
+      '[{"id":1,"name":"Masafumi OKURA","email":"masafumi@example.com"},{"id":2,"name":"Foo","email":"foo@example.com"}]',
+      resource_class.new(users, with_traits: %i[with_name with_email]).serialize
+    )
+    assert_equal({with_name: 1, with_email: 1}, evaluations)
+  end
+
+  def test_trait_of_an_associated_collection_is_evaluated_once_per_parent
+    evaluations = 0
+    comment_resource = Class.new do
+      include Alba::Resource
+
+      attributes :id
+
+      trait :with_name do
+        evaluations += 1
+        attributes :name
+      end
+    end
+    post_resource = Class.new do
+      include Alba::Resource
+
+      attributes :id
+      many :comments, resource: comment_resource, with_traits: :with_name
+    end
+    post = Struct.new(:id, :comments)
+    comments = [User.new(1, 'Foo'), User.new(2, 'Bar'), User.new(3, 'Baz')]
+    posts = [post.new(1, comments), post.new(2, comments)]
+
+    post_resource.new(posts).serialize
+
+    assert_equal 2, evaluations
+  end
+
+  def test_trait_method_reads_each_object_of_a_collection
+    users = [@user, User.new(2, 'Foo', 'foo@example.com')]
+
+    assert_equal(
+      '[{"id":1,"formatted_name":"Mr./Ms. Masafumi OKURA"},{"id":2,"formatted_name":"Mr./Ms. Foo"}]',
+      UserResourceWithInstanceMethod.new(users, with_traits: :formatted_name).serialize
+    )
+  end
+
+  def test_traits_assigned_after_the_resource_was_built_are_serialized
+    resource = UserResource.new(@user)
+    resource.instance_variable_set(:@with_traits, :name_and_email)
+
+    assert_equal '{"id":1,"name":"Masafumi OKURA","email":"masafumi@example.com"}', resource.serialize
+  end
+
+  def test_frozen_resource_serializes_with_a_trait
+    resource = UserResource.new(@user, with_traits: :name_and_email).freeze
+
+    assert_equal '{"id":1,"name":"Masafumi OKURA","email":"masafumi@example.com"}', resource.serialize
+  end
+
+  def test_resource_serialized_twice_evaluates_its_trait_body_each_time
+    evaluations = 0
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :id
+
+      trait :counted do
+        evaluations += 1
+        attributes :name
+      end
+    end
+    resource = resource_class.new(@user, with_traits: :counted)
+
+    2.times { resource.serialize }
+
+    assert_equal 2, evaluations
+  end
 end

@@ -56,6 +56,7 @@ module Alba
         @params = params
         @within = within
         @with_traits = with_traits
+        @trait_classes = {} unless with_traits.nil?
         _setup
       end
 
@@ -106,6 +107,7 @@ module Alba
       #
       # @return [Hash]
       def serializable_hash
+        @trait_classes&.clear
         Alba.collection?(@object) ? serializable_hash_for_collection : attributes_to_hash(@object, {})
       end
       alias to_h serializable_hash
@@ -116,13 +118,21 @@ module Alba
         return {} if @with_traits.nil?
 
         Array(@with_traits).each_with_object({}) do |trait, hash|
-          body = @_traits.fetch(trait) { raise Alba::Error, "Trait not found: #{trait}" }
-          resource_class = Class.new(self.class)
-          resource_class.instance_variable_set(:@_attributes, {})
-          resource_class.class_eval(&body)
-          resource_class.transform_keys(@_transform_type) unless @_transform_type == :none
-          hash.merge!(resource_class.new(obj, params: params, within: @within).serializable_hash)
+          hash.merge!(trait_class(trait).new(obj, params: params, within: @within).serializable_hash)
         end
+      end
+
+      def trait_class(trait)
+        (@trait_classes ||= {})[trait] ||= build_trait_class(trait)
+      end
+
+      def build_trait_class(trait)
+        body = @_traits.fetch(trait) { raise Alba::Error, "Trait not found: #{trait}" }
+        resource_class = Class.new(self.class)
+        resource_class.instance_variable_set(:@_attributes, {})
+        resource_class.class_eval(&body)
+        resource_class.transform_keys(@_transform_type) unless @_transform_type == :none
+        resource_class
       end
 
       def serialize_with(hash)

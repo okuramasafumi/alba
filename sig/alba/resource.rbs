@@ -58,11 +58,14 @@ module Alba
       @params: generic_hash
       @within: untyped
       @with_traits: Symbol | Array[Symbol] | nil
+      @trait_classes: Hash[untyped, Class]?
 
       def initialize: (untyped, ?params: generic_hash, ?within: within, ?with_traits: Symbol | Array[Symbol] | nil) -> void
       include _InstanceMethods
 
       def hash_from_traits: (untyped) -> generic_hash
+      def trait_class: (untyped) -> Class
+      def build_trait_class: (untyped) -> Class
       def serialize_with: (untyped) -> String
       def hash_with_metadata: (generic_hash, generic_hash) -> generic_hash
       def _metadata: (metadata_proc?, generic_hash) -> generic_hash
