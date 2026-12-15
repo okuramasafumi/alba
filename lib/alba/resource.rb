@@ -106,18 +106,11 @@ module Alba
       #
       # @return [Hash]
       def serializable_hash
-        @nested_attribute_classes&.clear unless frozen?
         Alba.collection?(@object) ? serializable_hash_for_collection : attributes_to_hash(@object, {})
       end
       alias to_h serializable_hash
 
       private
-
-      def nested_attribute_class(attribute)
-        return attribute.build_resource_class if frozen?
-
-        (@nested_attribute_classes ||= {})[attribute] ||= attribute.build_resource_class
-      end
 
       def hash_from_traits(obj)
         return {} if @with_traits.nil?
@@ -157,15 +150,22 @@ module Alba
       end
 
       def serializable_hash_for_collection
+        attributes = attributes_for_collection
         if @_collection_key
           @object.to_h do |item|
             k = item.public_send(@_collection_key)
             key = Alba.regularize_key(k)
-            [key, attributes_to_hash(item, {})]
+            [key, attributes_to_hash(item, {}, attributes)]
           end
         else
-          @object.map { |obj| attributes_to_hash(obj, {}) }
+          @object.map { |obj| attributes_to_hash(obj, {}, attributes) }
         end
+      end
+
+      def attributes_for_collection
+        return @_attributes unless @_attributes.any? { |_key, attribute| attribute.is_a?(NestedAttribute) }
+
+        @_attributes.transform_values { |attribute| attribute.is_a?(NestedAttribute) ? attribute.memoized : attribute }
       end
 
       # @return [String]
@@ -201,8 +201,8 @@ module Alba
         @_transforming_root_key
       end
 
-      def attributes_to_hash(obj, hash)
-        @_attributes.each do |key, attribute|
+      def attributes_to_hash(obj, hash, attributes = @_attributes)
+        attributes.each do |key, attribute|
           set_key_and_attribute_body_from(obj, key, attribute, hash)
         rescue ::Alba::Error, FrozenError, TypeError
           raise
@@ -261,7 +261,7 @@ module Alba
                 when Proc then instance_exec(obj, &attribute)
                 when Alba::Association then yield_if_within(attribute.name.to_sym) { |within| attribute.to_h(obj, params: params, within: within) }
                 when TypedAttribute then attribute.value(object: obj) { |attr| fetch_attribute(obj, key, attr) }
-                when NestedAttribute then nested_attribute_class(attribute).new(obj, params: params, within: @within).serializable_hash
+                when NestedAttribute then attribute.value(object: obj, params: params, within: @within)
                 when ConditionalAttribute then attribute.with_passing_condition(resource: self, object: obj) { |attr| fetch_attribute(obj, key, attr) }
                   # :nocov:
                 else raise ::Alba::Error, "Unsupported type of attribute: #{attribute.class}"

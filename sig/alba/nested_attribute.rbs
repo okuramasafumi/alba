@@ -12,6 +12,18 @@ module Alba
       ?key_transformation: Alba::transform_type
     ) { () [self: singleton(Alba::Resource)] -> void } -> void
 
-    def build_resource_class: () -> untyped
+    def value: (
+      object: untyped,
+      params: generic_hash,
+      within: within
+    ) -> generic_hash
+
+    def memoized: () -> NestedAttribute
+
+    private def resource_class: () -> untyped
+
+    class Memoized < NestedAttribute
+      @resource_class: untyped
+    end
   end
 end

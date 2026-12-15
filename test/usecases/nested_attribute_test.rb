@@ -314,4 +314,53 @@ class NestedAttributeTest < Minitest::Test
     2.times { assert_equal '{"na":{"some_value":"foo"}}', resource.serialize }
     assert_equal 3, evaluations
   end
+
+  def test_copy_of_a_resource_frozen_with_everything_it_holds_serializes
+    resource_class = Class.new do
+      include Alba::Resource
+
+      nested_attribute :na do
+        attributes :some_value
+      end
+    end
+    resource = resource_class.new(Bar.new('foo'))
+    resource.serialize
+    resource.instance_variables.each { |name| resource.instance_variable_get(name).freeze }
+    resource.freeze
+
+    assert_equal '{"na":{"some_value":"foo"}}', resource.dup.serialize
+  end
+
+  def test_resource_method_named_like_an_object_predicate_is_serialized
+    plain_resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :frozen?
+
+      def frozen?(bar)
+        bar.some_value.nil?
+      end
+    end
+    nesting_resource_class = Class.new(plain_resource_class) do
+      nested_attribute :na do
+        attributes :some_value
+      end
+    end
+    bar = Bar.new('foo')
+
+    assert_equal '{"frozen?":false}', plain_resource_class.new(bar).serialize
+    assert_equal '{"frozen?":false,"na":{"some_value":"foo"}}', nesting_resource_class.new(bar).serialize
+  end
+
+  def test_nested_attribute_defined_after_the_resource_was_built_is_serialized
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :some_value
+    end
+    resource = resource_class.new(Bar.new('foo'))
+    resource_class.nested_attribute(:na) { attributes :some_value }
+
+    assert_equal '{"some_value":"foo","na":{"some_value":"foo"}}', resource.serialize
+  end
 end
