@@ -28,7 +28,7 @@ workflows:
         - 'ruby/setup-ruby@v1.349.0'
     '.github/workflows/push_gem.yml':
         - 'actions/checkout@v7.0.1'
-        - 'ruby/setup-ruby@v1.336.0'
+        - 'ruby/setup-ruby@v1.349.0'
         - 'rubygems/release-gem@v1.5.0'
         - 'step-security/harden-runner@v2.24.0'
     '.github/workflows/verify-lockfile.yml':
@@ -101,11 +101,6 @@ dependencies:
         commit: 'sha1-1ad483ba167b44737c6a90ab21efda9bc9e90070'
         owner_id: 293028319
         repo_id: 1271408714
-    'ruby/setup-ruby@v1.336.0':
-        ref: 'v1.336.0'
-        commit: 'sha1-de492cf36cbab201753d720ce4f4e336cd688c94'
-        owner_id: 210414
-        repo_id: 231208785
     'ruby/setup-ruby@v1.349.0':
         ref: 'v1.349.0'
         commit: 'sha1-d04e0ade5751d863a3a446549819cebffb0a6973'
