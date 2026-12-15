@@ -106,7 +106,7 @@ module Alba
       #
       # @return [Hash]
       def serializable_hash
-        trait_classes = @with_traits.nil? ? EMPTY_HASH : {}
+        trait_classes = {} unless @with_traits.nil?
         Alba.collection?(@object) ? serializable_hash_for_collection(trait_classes) : attributes_to_hash(@object, {}, trait_classes)
       end
       alias to_h serializable_hash
@@ -208,7 +208,7 @@ module Alba
         rescue StandardError => e
           handle_error(e, obj, key, attribute, hash)
         end
-        @with_traits.nil? ? hash : hash.merge!(hash_from_traits(obj, trait_classes))
+        trait_classes.nil? ? hash : hash.merge!(hash_from_traits(obj, trait_classes))
       end
 
       # Default implementation for selecting attributes
