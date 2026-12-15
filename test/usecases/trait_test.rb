@@ -325,6 +325,52 @@ class TraitTest < Minitest::Test
     assert_equal '{"id":1,"name":"Masafumi OKURA","email":"masafumi@example.com"}', resource.serialize
   end
 
+  def test_resource_frozen_after_traits_were_assigned_to_it_serializes
+    resource = UserResource.new(@user)
+    resource.instance_variable_set(:@with_traits, :name_and_email)
+    resource.freeze
+
+    assert_equal '{"id":1,"name":"Masafumi OKURA","email":"masafumi@example.com"}', resource.serialize
+  end
+
+  def test_resource_frozen_with_everything_it_holds_serializes_with_a_trait
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :id
+
+      trait :with_name do
+        attributes :name
+      end
+    end
+    resource = resource_class.new(@user, with_traits: :with_name)
+    resource.instance_variables.each { |name| resource.instance_variable_get(name).freeze }
+    resource.freeze
+
+    assert_equal '{"id":1,"name":"Masafumi OKURA"}', resource.serialize
+  end
+
+  def test_resource_frozen_with_everything_it_holds_after_a_serialization_serializes_again
+    evaluations = 0
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :id
+
+      trait :counted do
+        evaluations += 1
+        attributes :name
+      end
+    end
+    resource = resource_class.new(@user, with_traits: :counted)
+    resource.serialize
+    resource.instance_variables.each { |name| resource.instance_variable_get(name).freeze }
+    resource.freeze
+
+    2.times { assert_equal '{"id":1,"name":"Masafumi OKURA"}', resource.serialize }
+    assert_equal 3, evaluations
+  end
+
   def test_resource_serialized_twice_evaluates_its_trait_body_each_time
     evaluations = 0
     resource_class = Class.new do

@@ -65,6 +65,7 @@ module Alba
 
       def hash_from_traits: (untyped) -> generic_hash
       def trait_class: (untyped) -> Class
+      def frozen?: () -> bool
       def build_trait_class: (untyped) -> Class
       def serialize_with: (untyped) -> String
       def hash_with_metadata: (generic_hash, generic_hash) -> generic_hash

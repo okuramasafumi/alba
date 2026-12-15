@@ -56,7 +56,6 @@ module Alba
         @params = params
         @within = within
         @with_traits = with_traits
-        @trait_classes = {} unless with_traits.nil?
         _setup
       end
 
@@ -107,7 +106,7 @@ module Alba
       #
       # @return [Hash]
       def serializable_hash
-        @trait_classes&.clear
+        @trait_classes&.clear unless frozen?
         Alba.collection?(@object) ? serializable_hash_for_collection : attributes_to_hash(@object, {})
       end
       alias to_h serializable_hash
@@ -123,6 +122,8 @@ module Alba
       end
 
       def trait_class(trait)
+        return build_trait_class(trait) if frozen?
+
         (@trait_classes ||= {})[trait] ||= build_trait_class(trait)
       end
 
