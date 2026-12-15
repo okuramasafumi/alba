@@ -47,6 +47,25 @@ class NestedPostWithCommentsResource
   end
 end
 
+class ManualDeepPostResource
+  include Alba::Resource
+  attributes :id
+  attribute(:details) { |post| {body: post.body, meta: {id: post.id}} }
+end
+
+class NestedDeepPostResource
+  include Alba::Resource
+  attributes :id
+
+  nested_attribute :details do
+    attributes :body
+
+    nested_attribute :meta do
+      attributes :id
+    end
+  end
+end
+
 # --- Test data creation ---
 
 100.times do |i|
@@ -69,11 +88,17 @@ nested_association = proc { NestedPostWithCommentsResource.new(posts).serialize 
 raise 'manual and nested must serialize the same JSON' unless manual_attribute.call == nested_attribute.call
 raise 'manual and nested must serialize the same JSON' unless manual_association.call == nested_association.call
 
+manual_deep = proc { ManualDeepPostResource.new(posts).serialize }
+nested_deep = proc { NestedDeepPostResource.new(posts).serialize }
+raise 'manual and nested must serialize the same JSON' unless manual_deep.call == nested_deep.call
+
 benchmark_body = lambda do |x|
   x.report(:attribute_manual, &manual_attribute)
   x.report(:attribute_nested, &nested_attribute)
   x.report(:association_manual, &manual_association)
   x.report(:association_nested, &nested_association)
+  x.report(:deep_manual, &manual_deep)
+  x.report(:deep_nested, &nested_deep)
 
   x.compare!
 end

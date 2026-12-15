@@ -234,4 +234,84 @@ class NestedAttributeTest < Minitest::Test
     assert_equal '{"na":{"some_value":"foo"}}', resource_class.new(bar).serialize
     assert_equal '{"Na":{"SomeValue":"foo"}}', resource_class.transform_keys!(:camel).new(bar).serialize
   end
+
+  def test_nested_attribute_block_is_evaluated_again_for_every_serialization
+    evaluations = 0
+    resource_class = Class.new do
+      include Alba::Resource
+
+      nested_attribute :na do
+        evaluations += 1
+        attributes :some_value
+      end
+    end
+    resource = resource_class.new(Bar.new('foo'))
+
+    resource_class.new(Bar.new('foo')).serialize
+    2.times { resource.serialize }
+
+    assert_equal 3, evaluations
+  end
+
+  def test_nested_attribute_block_condition_follows_the_state_at_the_time_of_serialization
+    with_value = true
+    resource_class = Class.new do
+      include Alba::Resource
+
+      nested_attribute :na do
+        attributes :some_value if with_value
+      end
+    end
+    bar = Bar.new('foo')
+
+    assert_equal '{"na":{"some_value":"foo"}}', resource_class.new(bar).serialize
+    with_value = false
+    assert_equal '{"na":{}}', resource_class.new(bar).serialize
+  end
+
+  def test_nil_handler_set_after_a_serialization_applies_to_the_nested_attribute
+    resource_class = Class.new do
+      include Alba::Resource
+
+      nested_attribute :na do
+        attributes :some_value
+      end
+    end
+    bar = Bar.new(nil)
+
+    assert_equal '{"na":{"some_value":null}}', resource_class.new(bar).serialize
+    resource_class.on_nil { 'N/A' }
+    assert_equal '{"na":{"some_value":"N/A"}}', resource_class.new(bar).serialize
+  end
+
+  def test_frozen_resource_serializes_its_nested_attribute
+    resource_class = Class.new do
+      include Alba::Resource
+
+      nested_attribute :na do
+        attributes :some_value
+      end
+    end
+
+    assert_equal '{"na":{"some_value":"foo"}}', resource_class.new(Bar.new('foo')).freeze.serialize
+  end
+
+  def test_resource_frozen_with_everything_it_holds_after_a_serialization_serializes_again
+    evaluations = 0
+    resource_class = Class.new do
+      include Alba::Resource
+
+      nested_attribute :na do
+        evaluations += 1
+        attributes :some_value
+      end
+    end
+    resource = resource_class.new(Bar.new('foo'))
+    resource.serialize
+    resource.instance_variables.each { |name| resource.instance_variable_get(name).freeze }
+    resource.freeze
+
+    2.times { assert_equal '{"na":{"some_value":"foo"}}', resource.serialize }
+    assert_equal 3, evaluations
+  end
 end
