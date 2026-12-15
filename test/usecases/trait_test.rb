@@ -371,6 +371,43 @@ class TraitTest < Minitest::Test
     assert_equal 3, evaluations
   end
 
+  def test_copy_of_a_resource_frozen_with_everything_it_holds_serializes
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :id
+
+      trait :with_name do
+        attributes :name
+      end
+    end
+    resource = resource_class.new(@user, with_traits: :with_name)
+    resource.serialize
+    resource.instance_variables.each { |name| resource.instance_variable_get(name).freeze }
+    resource.freeze
+
+    assert_equal '{"id":1,"name":"Masafumi OKURA"}', resource.dup.serialize
+  end
+
+  def test_resource_method_named_like_an_object_predicate_is_serialized
+    resource_class = Class.new do
+      include Alba::Resource
+
+      attributes :id, :frozen?
+
+      trait :with_name do
+        attributes :name
+      end
+
+      def frozen?(user)
+        user.name.nil?
+      end
+    end
+
+    assert_equal '{"id":1,"frozen?":false}', resource_class.new(@user).serialize
+    assert_equal '{"id":1,"frozen?":false,"name":"Masafumi OKURA"}', resource_class.new(@user, with_traits: :with_name).serialize
+  end
+
   def test_resource_serialized_twice_evaluates_its_trait_body_each_time
     evaluations = 0
     resource_class = Class.new do

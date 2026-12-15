@@ -58,25 +58,22 @@ module Alba
       @params: generic_hash
       @within: untyped
       @with_traits: Symbol | Array[Symbol] | nil
-      @trait_classes: Hash[untyped, Class]?
 
       def initialize: (untyped, ?params: generic_hash, ?within: within, ?with_traits: Symbol | Array[Symbol] | nil) -> void
       include _InstanceMethods
 
-      def hash_from_traits: (untyped) -> generic_hash
-      def trait_class: (untyped) -> Class
-      def frozen?: () -> bool
+      def hash_from_traits: (untyped, Hash[untyped, Class]) -> generic_hash
       def build_trait_class: (untyped) -> Class
       def serialize_with: (untyped) -> String
       def hash_with_metadata: (generic_hash, generic_hash) -> generic_hash
       def _metadata: (metadata_proc?, generic_hash) -> generic_hash
-      def serializable_hash_for_collection: () -> (Array[generic_hash] | Hash[root_key_type, generic_hash])
+      def serializable_hash_for_collection: (Hash[untyped, Class]) -> (Array[generic_hash] | Hash[root_key_type, generic_hash])
       def fetch_key: () -> root_key_type
       def _key_for_collection: () -> root_key_type
       def _key: () -> root_key_type
       def resource_name: (?pluralized: bool) -> String
       def transforming_root_key?: () -> bool
-      def attributes_to_hash: (untyped, generic_hash) -> generic_hash
+      def attributes_to_hash: (untyped, generic_hash, Hash[untyped, Class]) -> generic_hash
       def select: (key_type, untyped, attribute) -> bool
       def set_key_and_attribute_body_from: (untyped, untyped, attribute, generic_hash) -> void
       def do_select: (key_type, untyped, attribute) -> bool
