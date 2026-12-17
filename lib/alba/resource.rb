@@ -23,19 +23,24 @@ module Alba
     EMPTY_HASH = {}.freeze
     private_constant :EMPTY_HASH
 
-    # `setup` method is meta-programmatically defined here for performance.
+    # Calculate the names once. Each class still gets its own copies of the defaults.
+    DEFAULT_IVARS = INTERNAL_VARIABLES.transform_keys { |name| :"@#{name}" }
+                                      .freeze
+    private_constant :DEFAULT_IVARS
+
+    # Share the source but let Ruby specialize _setup for each resource class.
+    SETUP_SOURCE = ['private def _setup', *INTERNAL_VARIABLES.keys.map { |name| "@#{name} = self.class.#{name}" }, 'end'].join(';').freeze
+    private_constant :SETUP_SOURCE
+
     # @api private
-    def self.included(base) # rubocop:disable Metrics/MethodLength
+    def self.included(base)
       super
       base.class_eval do
         # Initialize
-        setup_method_body = +'private def _setup;'
-        INTERNAL_VARIABLES.each do |name, initial|
-          instance_variable_set(:"@#{name}", initial.dup) unless instance_variable_defined?(:"@#{name}")
-          setup_method_body << "@#{name} = self.class.#{name};"
+        DEFAULT_IVARS.each do |ivar, initial|
+          instance_variable_set(ivar, initial.dup) unless instance_variable_defined?(ivar)
         end
-        setup_method_body << 'end'
-        class_eval(setup_method_body, __FILE__, __LINE__ + 1)
+        class_eval(SETUP_SOURCE, __FILE__, __LINE__ + 1)
         define_method(:encode, Alba.encoder)
       end
       base.include InstanceMethods
@@ -329,7 +334,7 @@ module Alba
       # @api private
       def inherited(subclass)
         super
-        INTERNAL_VARIABLES.each_key { |name| subclass.instance_variable_set(:"@#{name}", instance_variable_get(:"@#{name}").clone) }
+        DEFAULT_IVARS.each_key { |ivar| subclass.instance_variable_set(ivar, instance_variable_get(ivar).clone) }
       end
 
       # Defining methods for DSLs and disable parameter number check since for users' benefits increasing params is fine
