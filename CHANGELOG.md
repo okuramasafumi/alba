@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A trait body is now evaluated once per serialization instead of once per serialized object, which makes serializing a collection with traits several times faster. It still runs again on every serialization, so it sees the state at that time
+
 ## 4.0.3 2026-11-07
 
 ### Fixed

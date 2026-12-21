@@ -1179,6 +1179,8 @@ This way, we can keep the resource class simple and inject conditions from outsi
 
 We can specify multiple traits at once with `with_traits: []` keyword argument.
 
+The block given to `trait` is evaluated once per serialization, so serializing a collection evaluates it once, not once per item. To decide something for each item, use `if` or the block of an attribute inside the trait.
+
 ### Default
 
 Alba doesn't support default value for attributes, but it's easy to set a default value.
