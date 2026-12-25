@@ -241,9 +241,7 @@ module Alba
           key, value = on_error.call(error, obj, key, attribute, self.class)
           hash[key] = value unless Alba::REMOVE_KEY == key # rubocop:disable Style/YodaCondition
         else
-          # :nocov:
-          raise Alba::Error, 'Impossible path'
-          # :nocov:
+          raise Alba::Error, 'Impossible path' # simplecov:disable
         end
       end
 
@@ -261,9 +259,7 @@ module Alba
                 when TypedAttribute then attribute.value(object: obj) { |attr| fetch_attribute(obj, key, attr) }
                 when NestedAttribute then attribute.value(object: obj, params: params, within: @within)
                 when ConditionalAttribute then attribute.with_passing_condition(resource: self, object: obj) { |attr| fetch_attribute(obj, key, attr) }
-                  # :nocov:
-                else raise ::Alba::Error, "Unsupported type of attribute: #{attribute.class}"
-                  # :nocov:
+                else raise ::Alba::Error, "Unsupported type of attribute: #{attribute.class}" # simplecov:disable
                 end
         nil_handler && value.nil? ? instance_exec(obj, key, attribute, &nil_handler) : value # steep:ignore
       end
