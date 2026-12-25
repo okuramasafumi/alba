@@ -99,10 +99,12 @@ class OnErrorTest < Minitest::Test
   end
 
   def test_on_error_nullify_with_transform_keys
-    assert_equal(
-      '{"user":{"id":1,"name":"Masafumi OKURA","email":null,"emailAddress":null}}',
-      UserResourceWithTransformKeys.new(@user).serialize
-    )
+    with_inflector(:active_support) do
+      assert_equal(
+        '{"user":{"id":1,"name":"Masafumi OKURA","email":null,"emailAddress":null}}',
+        UserResourceWithTransformKeys.new(@user).serialize
+      )
+    end
   end
 
   def test_on_error_block
