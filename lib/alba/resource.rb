@@ -235,7 +235,7 @@ module Alba
       def handle_error(error, obj, key, attribute, hash)
         case (on_error = @_on_error || :raise)
         when :raise, nil then raise(error)
-        when :nullify then hash[key] = nil
+        when :nullify then hash[transform_key(key)] = nil
         when :ignore then nil
         when Proc
           key, value = on_error.call(error, obj, key, attribute, self.class)
