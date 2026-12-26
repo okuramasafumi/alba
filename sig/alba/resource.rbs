@@ -74,7 +74,8 @@ module Alba
       def _key: () -> root_key_type
       def resource_name: (?pluralized: bool) -> String
       def transforming_root_key?: () -> bool
-      def attributes_to_hash: (untyped, generic_hash) -> generic_hash
+      def attributes_to_hash: (untyped, generic_hash, ?Hash[Symbol | String, attribute]) -> generic_hash
+      def attributes_for_collection: () -> Hash[Symbol | String, attribute]
       def select: (key_type, untyped, attribute) -> bool
       def set_key_and_attribute_body_from: (untyped, untyped, attribute, generic_hash) -> void
       def do_select: (key_type, untyped, attribute) -> bool

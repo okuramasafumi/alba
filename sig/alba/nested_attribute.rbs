@@ -17,5 +17,13 @@ module Alba
       params: generic_hash,
       within: within
     ) -> generic_hash
+
+    def memoized: () -> NestedAttribute
+
+    private def resource_class: () -> untyped
+
+    class Memoized < NestedAttribute
+      @resource_class: untyped
+    end
   end
 end
