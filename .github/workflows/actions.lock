@@ -14,21 +14,21 @@ workflows:
         - 'actions/configure-pages@v6.0.0'
         - 'actions/deploy-pages@v5.0.1'
         - 'actions/upload-pages-artifact@v5.0.1'
-        - 'ruby/setup-ruby@v1.349.0'
+        - 'ruby/setup-ruby@v1.353.0'
     '.github/workflows/lint.yml':
         - 'actions/checkout@v7.0.1'
-        - 'ruby/setup-ruby@v1.349.0'
+        - 'ruby/setup-ruby@v1.353.0'
     '.github/workflows/main.yml':
         - 'actions/checkout@v7.0.1'
         - 'codecov/codecov-action@v7.1.1'
-        - 'ruby/setup-ruby@v1.349.0'
+        - 'ruby/setup-ruby@v1.353.0'
     '.github/workflows/prperf.yml':
         - 'actions/checkout@v7.0.1'
         - 'rperf-dev/prperf-action@v1'
-        - 'ruby/setup-ruby@v1.349.0'
+        - 'ruby/setup-ruby@v1.353.0'
     '.github/workflows/push_gem.yml':
         - 'actions/checkout@v7.0.1'
-        - 'ruby/setup-ruby@v1.349.0'
+        - 'ruby/setup-ruby@v1.353.0'
         - 'rubygems/release-gem@v1.5.0'
         - 'step-security/harden-runner@v2.24.1'
     '.github/workflows/verify-lockfile.yml':
@@ -101,9 +101,9 @@ dependencies:
         commit: 'sha1-1ad483ba167b44737c6a90ab21efda9bc9e90070'
         owner_id: 293028319
         repo_id: 1271408714
-    'ruby/setup-ruby@v1.349.0':
-        ref: 'v1.349.0'
-        commit: 'sha1-d04e0ade5751d863a3a446549819cebffb0a6973'
+    'ruby/setup-ruby@v1.353.0':
+        ref: 'v1.353.0'
+        commit: 'sha1-34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b'
         owner_id: 210414
         repo_id: 231208785
     'rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f':
