@@ -33,11 +33,11 @@ module Alba
       untyped target,
       ?within: within,
       ?params: generic_hash
-    ) -> (generic_hash | Array[generic_hash] | nil)
+    ) ?{ (untyped) -> void } -> (generic_hash | Array[generic_hash] | nil)
 
     private
 
-    def object_from: (untyped target, generic_hash params) -> untyped
+    def object_from: (untyped target, generic_hash params) ?{ (untyped) -> void } -> untyped
     def constantize: (Class | Symbol | String resource) -> Class
     def resource_from: (String? nesting, Alba::transform_type key_transformation, (^() [self: singleton(::Alba::Resource)] -> void)? block, Module? helper) -> Alba::resource_class
     def to_h_with_each_resource: (Enumerable[untyped] object, within within, generic_hash params) -> Array[generic_hash]

@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `if` proc with two parameters now works with resource methods, Hash objects and associations with `source`. The second argument is now fetched in the same way as the serialized value, even when the object has a method with the same name
+
 ## 4.0.3 2026-11-07
 
 ### Fixed

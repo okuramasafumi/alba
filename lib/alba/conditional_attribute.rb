@@ -16,16 +16,20 @@ module Alba
 
     # Returns attribute body if condition passes
     #
+    # When the condition takes two parameters, it also yields a Proc to receive the value fetched for the attribute
+    #
     # @param resource [Alba::Resource]
     # @param object [Object] needed for collection, each object from collection
     # @return [Alba::REMOVE_KEY, Object] REMOVE_KEY if condition is unmet, fetched attribute otherwise
     def with_passing_condition(resource:, object: nil)
       return Alba::REMOVE_KEY unless condition_passes?(resource, object)
 
-      fetched_attribute = yield(@body)
-      return fetched_attribute unless with_two_arity_proc_condition?
+      return yield(@body) unless with_two_arity_proc_condition?
 
-      return Alba::REMOVE_KEY unless resource.instance_exec(object, second_object(object, resource), &@condition)
+      second_object = nil # Stays nil for nested attribute
+      fetched_attribute = yield(@body, ->(value) { second_object = value })
+      return Alba::REMOVE_KEY if Alba::REMOVE_KEY == fetched_attribute # rubocop:disable Style/YodaCondition
+      return Alba::REMOVE_KEY unless resource.instance_exec(object, second_object, &@condition)
 
       fetched_attribute
     end
@@ -48,18 +52,6 @@ module Alba
 
     def with_two_arity_proc_condition?
       @condition.is_a?(Proc) && @condition.arity >= 2
-    end
-
-    def second_object(object, resource)
-      case @body
-      when Symbol, Alba::Association, Alba::TypedAttribute
-        object.__send__(@body.name)
-      when Alba::NestedAttribute
-        nil
-      when Proc
-        resource.instance_exec(object, &@body)
-      else raise Alba::Error, "Unreachable code, @body is: #{@body.inspect}"
-      end
     end
   end
 end

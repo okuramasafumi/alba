@@ -13,12 +13,11 @@ module Alba
     def with_passing_condition: (
       resource: Alba::Resource::InstanceMethods,
       ?object: untyped
-    ) { (Alba::Resource::attribute) -> untyped } -> untyped
+    ) { (Alba::Resource::attribute, ?(^(untyped) -> void)?) -> untyped } -> untyped
 
     private
 
     def condition_passes?: (Alba::Resource::InstanceMethods resource, untyped object) -> bool
     def with_two_arity_proc_condition?: () -> bool
-    def second_object: (untyped object, Alba::Resource::InstanceMethods resource) -> untyped
   end
 end

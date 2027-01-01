@@ -56,10 +56,11 @@ module Alba
     # @param target [Object] the object having an association method
     # @param within [Hash] determines what associations to be serialized. If not set, it serializes all associations.
     # @param params [Hash] user-given Hash for arbitrary data
+    # @yield [Object] the associated object before the modifier is applied
     # @return [Hash]
-    def to_h(target, within: nil, params: {})
+    def to_h(target, within: nil, params: {}, &on_fetch)
       params = params.merge(@params)
-      object = object_from(target, params)
+      object = object_from(target, params, &on_fetch)
       return if object.nil?
 
       if @resource.is_a?(Proc)
@@ -79,6 +80,7 @@ module Alba
           else
             target.is_a?(Hash) ? target.fetch(@name) : target.__send__(@name)
           end
+      yield(o) if block_given?
       o = @modifier.call(o, params, target) if @modifier
       o
     end

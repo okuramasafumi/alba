@@ -251,16 +251,20 @@ module Alba
         Alba.transform_key(key, transform_type: @_transform_type)
       end
 
-      def fetch_attribute(obj, key, attribute) # rubocop:disable Metrics
+      # `on_fetch` is called with the value before type conversion, `on_nil` and serialization
+      def fetch_attribute(obj, key, attribute, on_fetch = nil) # rubocop:disable Metrics
         value = case attribute
                 when Symbol then fetch_attribute_from_object_and_resource(obj, attribute)
                 when Proc then instance_exec(obj, &attribute)
-                when Alba::Association then yield_if_within(attribute.name.to_sym) { |within| attribute.to_h(obj, params: params, within: within) }
-                when TypedAttribute then attribute.value(object: obj) { |attr| fetch_attribute(obj, key, attr) }
+                when Alba::Association then yield_if_within(attribute.name.to_sym) { |within| attribute.to_h(obj, params: params, within: within, &on_fetch) }
+                when TypedAttribute then attribute.value(object: obj, on_fetch: on_fetch) { |attr| fetch_attribute(obj, key, attr, on_fetch) }
                 when NestedAttribute then attribute.value(object: obj, params: params, within: @within)
-                when ConditionalAttribute then attribute.with_passing_condition(resource: self, object: obj) { |attr| fetch_attribute(obj, key, attr) }
+                when ConditionalAttribute
+                  attribute.with_passing_condition(resource: self, object: obj) { |attr, callback| fetch_attribute(obj, key, attr, callback) }
                 else raise ::Alba::Error, "Unsupported type of attribute: #{attribute.class}" # simplecov:disable
                 end
+        # Associations and typed attributes call `on_fetch` by themselves because `value` is already converted here
+        on_fetch.call(value) if on_fetch && (attribute.is_a?(Symbol) || attribute.is_a?(Proc))
         nil_handler && value.nil? ? instance_exec(obj, key, attribute, &nil_handler) : value # steep:ignore
       end
 

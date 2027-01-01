@@ -80,7 +80,7 @@ module Alba
       def do_select: (key_type, untyped, attribute) -> bool
       def handle_error: (StandardError, untyped, Symbol | String, attribute, generic_hash) -> void
       def transform_key: (Symbol | String | nil) -> untyped
-      def fetch_attribute: (untyped, key_type, attribute) -> untyped
+      def fetch_attribute: (untyped, key_type, attribute, ?(^(untyped) -> void)?) -> untyped
       def fetch_attribute_from_object_and_resource: (untyped, Symbol) -> untyped
       def _fetch_attribute_from_object_first: (untyped, Symbol) -> untyped
       def _fetch_attribute_from_resource_first: (untyped, Symbol) -> untyped
