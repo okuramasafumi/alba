@@ -21,9 +21,12 @@ module Alba
       @block = block
     end
 
+    # @param object [Object] the object being serialized
+    # @param on_fetch [Proc, nil] called with the value from the block before type check
     # @return [String, Integer, Boolean] type-checked or type-converted object
-    def value(object: nil)
+    def value(object: nil, on_fetch: nil)
       v = @block ? @block.call(object) : yield(@name)
+      on_fetch&.call(v) if @block
       result = @type.check(v)
       result ? v : @type.convert(v)
     rescue TypeError

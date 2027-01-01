@@ -390,4 +390,216 @@ class ConditionalAttributesTest < Minitest::Test
       FooTypedResource3.new(foo3).serialize
     )
   end
+
+  class UserResource16 < UserResource
+    attributes :greeting, if: proc { |_user, greeting| greeting.start_with?('Hello') }
+
+    def greeting(user)
+      "#{params[:word]}, #{user.name}"
+    end
+  end
+
+  def test_two_arity_condition_receives_value_from_resource_method
+    assert_equal(
+      '{"id":1,"greeting":"Hello, Masafumi OKURA"}',
+      UserResource16.new(@user, params: {word: 'Hello'}).serialize
+    )
+    assert_equal(
+      '{"id":1}',
+      UserResource16.new(@user, params: {word: 'Bye'}).serialize
+    )
+  end
+
+  class UserResource17 < UserResource
+    attributes :name, if: proc { |_user, name| name == 'From resource method' }
+
+    def name(_user)
+      'From resource method'
+    end
+  end
+
+  class UserResource18 < UserResource17
+    prefer_object_method!
+  end
+
+  def test_two_arity_condition_receives_the_same_value_as_the_one_serialized
+    assert_equal(
+      '{"id":1,"name":"From resource method"}',
+      UserResource17.new(@user).serialize
+    )
+    assert_equal(
+      '{"id":1}',
+      UserResource18.new(@user).serialize
+    )
+  end
+
+  class UserResource19 < UserResource
+    attributes greeting: :String, if: proc { |_user, greeting| greeting.start_with?('Hello') }
+    attribute shout: :String, if: proc { |_user, shout| shout.end_with?('OKURA') } do |user|
+      user.name.upcase
+    end
+
+    def greeting(user)
+      "Hello, #{user.name}"
+    end
+  end
+
+  def test_two_arity_condition_with_type_receives_value_from_resource_method_or_block
+    assert_equal(
+      '{"id":1,"greeting":"Hello, Masafumi OKURA","shout":"MASAFUMI OKURA"}',
+      UserResource19.new(@user).serialize
+    )
+  end
+
+  class HashResource
+    include Alba::Resource
+
+    attributes :id
+    attributes :size, if: proc { |_hash, size| size == 'L' }
+    attributes price: :Integer, if: proc { |_hash, price| price.positive? }
+    one :profile, resource: ProfileResource, if: proc { |_hash, profile| profile.email.end_with?('com') }
+  end
+
+  def test_two_arity_condition_with_hash_object
+    assert_equal(
+      '{"id":1,"size":"L","price":100,"profile":{"email":"test@example.com"}}',
+      HashResource.new({id: 1, size: 'L', price: 100, profile: @user.profile}).serialize
+    )
+    assert_equal(
+      '{"id":2}',
+      HashResource.new({id: 2, size: 'M', price: 0, profile: Profile.new(2, 'test@example.org')}).serialize
+    )
+  end
+
+  class UserResource20 < UserResource
+    many :matching_articles,
+         source: proc { |params| articles.select { |article| article.title.include?(params[:title]) } },
+         params: {title: 'Hello'},
+         resource: ArticleResource,
+         if: proc { |_user, articles| articles.any?(Article) }
+  end
+
+  def test_two_arity_condition_with_association_source
+    assert_equal(
+      '{"id":1,"matching_articles":[{"title":"Hello World!"}]}',
+      UserResource20.new(@user).serialize
+    )
+    @user.articles.first.title = 'Bye'
+    assert_equal(
+      '{"id":1}',
+      UserResource20.new(@user).serialize
+    )
+  end
+
+  class UserResource21 < UserResource
+    many :articles,
+         proc { |articles| articles.first(1) },
+         resource: ArticleResource,
+         if: proc { |_user, articles| articles.size == 2 }
+  end
+
+  def test_two_arity_condition_receives_association_before_modifier
+    @user.articles << Article.new(1, 'Second', 'Body')
+
+    assert_equal(
+      '{"id":1,"articles":[{"title":"Hello World!"}]}',
+      UserResource21.new(@user).serialize
+    )
+  end
+
+  class UserResource22 < UserResource
+    on_nil { '' }
+
+    attributes :name, if: proc { |_user, name| !name.nil? }
+    attributes id: [:String, true], if: proc { |_user, id| id.is_a?(Integer) }
+    one :profile, resource: ProfileResource, if: proc { |_user, profile| !profile.nil? }
+  end
+
+  def test_two_arity_condition_receives_value_before_nil_handler_and_type_conversion
+    assert_equal(
+      '{"id":"2"}',
+      UserResource22.new(User.new(2, nil)).serialize
+    )
+  end
+
+  class UserResource23 < UserResource
+    on_nil { |_user, _key, attribute| "No #{attribute}" }
+
+    attributes :name, if: proc { |_user, name| name.nil? }
+    attributes profile: :String, if: proc { |_user, profile| profile.nil? }
+  end
+
+  def test_two_arity_condition_does_not_change_arguments_of_nil_handler
+    assert_equal(
+      '{"id":1,"name":"No name","profile":"No profile"}',
+      UserResource23.new(User.new(1, nil)).serialize
+    )
+  end
+
+  class UserResource24 < UserResource
+    many :articles,
+         source: proc { raise NotImplementedError, 'Should not be called' },
+         resource: ArticleResource,
+         if: proc { |_user, articles| !articles.empty? }
+  end
+
+  def test_two_arity_condition_does_not_fetch_association_excluded_by_within
+    assert_equal(
+      '{"id":1}',
+      UserResource24.new(@user, within: false).serialize
+    )
+  end
+
+  class UserResource25 < UserResource
+    attributes name: :String, if: proc { |_user, name| name.start_with?('M') }
+  end
+
+  def test_two_arity_condition_is_checked_after_type_check
+    error = assert_raises(TypeError) { UserResource25.new(User.new(1, nil)).serialize }
+
+    assert_equal('Attribute name is expected to be String but actually nil.', error.message)
+  end
+
+  # Not an Array because Alba would treat it as a collection
+  class CallLog
+    attr_reader :names
+
+    def initialize
+      @names = []
+    end
+
+    def record(name)
+      @names << name
+      1
+    end
+  end
+
+  class CountingResource
+    include Alba::Resource
+
+    CONDITION = proc { |_log, value| !value.nil? }
+
+    attributes :from_method, if: CONDITION
+    attributes typed: :Integer, if: CONDITION
+    attribute(:from_block, if: CONDITION) { |log| log.record(:from_block) }
+    attribute(typed_block: :Integer, if: CONDITION) { |log| log.record(:typed_block) }
+    one :association, source: proc { record(:association) }, if: CONDITION do
+      attribute(:value) { 1 }
+    end
+
+    def from_method(log)
+      log.record(:from_method)
+    end
+
+    def typed(log)
+      log.record(:typed)
+    end
+  end
+
+  def test_two_arity_condition_fetches_each_attribute_only_once
+    log = CallLog.new
+    CountingResource.new(log).to_h
+
+    assert_equal(%i[from_method typed from_block typed_block association], log.names)
+  end
 end

@@ -13,7 +13,7 @@ module Alba
       converter: untyped
     ) ?{ (untyped) [self: Alba::Resource::InstanceMethods] -> untyped } -> void
     
-    def value: (?object: untyped) { (Symbol | String) -> untyped } -> untyped
+    def value: (?object: untyped, ?on_fetch: (^(untyped) -> void)?) { (Symbol | String) -> untyped } -> untyped
     
     private
     
