@@ -1,0 +1,8 @@
+{
+  "name": "alba-browser-tests",
+  "private": true,
+  "dependencies": {
+    "@ruby/4.0-wasm-wasi": "2.11.3",
+    "playwright-core": "1.66.1"
+  }
+}

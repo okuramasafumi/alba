@@ -42,6 +42,26 @@ jobs:
         files: ./coverage/coverage.xml
         token: ${{ secrets.CODECOV_TOKEN }}
 
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      BUNDLE_WITHOUT: type:pbt
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+    - uses: ruby/setup-ruby@v1.353.0
+      with:
+        ruby-version: '4.0'
+        bundler-cache: true
+    # Use Node.js and Chrome preinstalled on the hosted Ubuntu runner.
+    - run: npm ci --prefix test/wasm --ignore-scripts
+    - name: Run Minitest and compare examples in Chrome with ruby.wasm
+      run: node test/wasm/run.mjs
+
   pbt:
     runs-on: ubuntu-latest
     env:

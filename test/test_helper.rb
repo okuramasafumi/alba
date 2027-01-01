@@ -1,19 +1,21 @@
 # frozen_string_literal: true
 
-require 'simplecov'
+unless RUBY_PLATFORM.start_with?('wasm')
+  require 'simplecov'
+  require 'simplecov-cobertura'
 
-require 'simplecov-cobertura'
-
-SimpleCov.formatter = SimpleCov::Formatter::CoberturaFormatter if ENV['CI']
-SimpleCov.start do
-  enable_coverage :branch
-  primary_coverage :branch
+  SimpleCov.formatter = SimpleCov::Formatter::CoberturaFormatter if ENV['CI']
+  SimpleCov.start do
+    enable_coverage :branch
+    primary_coverage :branch
+  end
 end
 
 $LOAD_PATH.unshift File.expand_path('../lib', __dir__)
 require 'alba'
 
-require 'minitest/autorun'
+# The browser invokes Minitest.run explicitly because the VM never exits.
+require RUBY_PLATFORM.start_with?('wasm') ? 'minitest' : 'minitest/autorun'
 
 class Minitest::Test # rubocop:disable Style/ClassAndModuleChildren
   def with_inflector(inflector = :active_support)

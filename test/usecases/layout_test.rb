@@ -75,10 +75,14 @@ class LayoutTest < Minitest::Test
   end
 
   def test_inline_layout_returning_string_is_isolated_between_threads
+    skip 'WebAssembly does not support Thread.new' if RUBY_PLATFORM.start_with?('wasm')
+
     assert_inline_layout_is_isolated_between_threads(:string)
   end
 
   def test_inline_layout_returning_hash_is_isolated_between_threads
+    skip 'WebAssembly does not support Thread.new' if RUBY_PLATFORM.start_with?('wasm')
+
     assert_inline_layout_is_isolated_between_threads(:hash)
   end
 

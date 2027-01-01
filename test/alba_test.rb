@@ -116,6 +116,8 @@ class AlbaTest < Minitest::Test
   # oj doesn't work on Windows or JRuby
   if ENV['OS'] != 'Windows_NT' && !RUBY_PLATFORM.include?('java')
     def test_it_serializes_object_with_fully_inlined_definitions_with_oj
+      skip 'Oj is unavailable on WebAssembly' if RUBY_PLATFORM.start_with?('wasm')
+
       Alba.backend = :oj
 
       assert_equal(
@@ -130,6 +132,8 @@ class AlbaTest < Minitest::Test
     end
 
     def test_it_works_with_oj_default_backend
+      skip 'Oj is unavailable on WebAssembly' if RUBY_PLATFORM.start_with?('wasm')
+
       Alba.backend = :oj_default
 
       Oj.default_options = {mode: :object}
@@ -161,6 +165,8 @@ class AlbaTest < Minitest::Test
   end
 
   def test_it_serializes_object_with_fully_inlined_definitions_with_active_support
+    skip 'ActiveSupport JSON requires bigdecimal on WebAssembly' if RUBY_PLATFORM.start_with?('wasm')
+
     Alba.backend = :active_support
 
     assert_equal(
@@ -175,6 +181,8 @@ class AlbaTest < Minitest::Test
   end
 
   def test_it_works_with_oj_strict_backend
+    skip 'Oj is unavailable on WebAssembly' if RUBY_PLATFORM.start_with?('wasm')
+
     Alba.backend = :oj_strict
     assert_equal(
       '{"foo":{"id":1}}',
@@ -185,6 +193,8 @@ class AlbaTest < Minitest::Test
   end
 
   def test_it_works_with_oj_rails_backend
+    skip 'Oj is unavailable on WebAssembly' if RUBY_PLATFORM.start_with?('wasm')
+
     Alba.backend = :oj_rails
     assert_equal(
       '{"foo":{"id":1}}',
