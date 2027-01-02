@@ -111,23 +111,29 @@ module Alba
       #
       # @return [Hash]
       def serializable_hash
-        Alba.collection?(@object) ? serializable_hash_for_collection : attributes_to_hash(@object, {})
+        trait_classes = {} unless @with_traits.nil?
+        Alba.collection?(@object) ? serializable_hash_for_collection(trait_classes) : attributes_to_hash(@object, {}, trait_classes)
       end
       alias to_h serializable_hash
 
       private
 
-      def hash_from_traits(obj)
+      def hash_from_traits(obj, trait_classes)
         return {} if @with_traits.nil?
 
         Array(@with_traits).each_with_object({}) do |trait, hash|
-          body = @_traits.fetch(trait) { raise Alba::Error, "Trait not found: #{trait}" }
-          resource_class = Class.new(self.class)
-          resource_class.instance_variable_set(:@_attributes, {})
-          resource_class.class_eval(&body)
-          resource_class.transform_keys(@_transform_type) unless @_transform_type == :none
-          hash.merge!(resource_class.new(obj, params: params, within: @within).serializable_hash)
+          trait_class = (trait_classes[trait] ||= build_trait_class(trait))
+          hash.merge!(trait_class.new(obj, params: params, within: @within).serializable_hash)
         end
+      end
+
+      def build_trait_class(trait)
+        body = @_traits.fetch(trait) { raise Alba::Error, "Trait not found: #{trait}" }
+        resource_class = Class.new(self.class)
+        resource_class.instance_variable_set(:@_attributes, {})
+        resource_class.class_eval(&body)
+        resource_class.transform_keys(@_transform_type) unless @_transform_type == :none
+        resource_class
       end
 
       def serialize_with(hash)
@@ -154,15 +160,15 @@ module Alba
         block ? instance_eval(&block).merge(meta) : meta
       end
 
-      def serializable_hash_for_collection
+      def serializable_hash_for_collection(trait_classes)
         if @_collection_key
           @object.to_h do |item|
             k = item.public_send(@_collection_key)
             key = Alba.regularize_key(k)
-            [key, attributes_to_hash(item, {})]
+            [key, attributes_to_hash(item, {}, trait_classes)]
           end
         else
-          @object.map { |obj| attributes_to_hash(obj, {}) }
+          @object.map { |obj| attributes_to_hash(obj, {}, trait_classes) }
         end
       end
 
@@ -199,7 +205,7 @@ module Alba
         @_transforming_root_key
       end
 
-      def attributes_to_hash(obj, hash)
+      def attributes_to_hash(obj, hash, trait_classes)
         @_attributes.each do |key, attribute|
           set_key_and_attribute_body_from(obj, key, attribute, hash)
         rescue ::Alba::Error, FrozenError, TypeError
@@ -207,7 +213,7 @@ module Alba
         rescue StandardError => e
           handle_error(e, obj, key, attribute, hash)
         end
-        @with_traits.nil? ? hash : hash.merge!(hash_from_traits(obj))
+        trait_classes.nil? ? hash : hash.merge!(hash_from_traits(obj, trait_classes))
       end
 
       # Default implementation for selecting attributes

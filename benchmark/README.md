@@ -28,7 +28,11 @@ To select another script, pass its name without the `.rb` extension:
 ```sh
 bin/benchmark collection
 bin/benchmark single_resource
+bin/benchmark traits
 ```
+
+`traits` compares attributes declared on a resource with the same attributes
+declared in a trait, so it reports what a trait costs.
 
 Adding `benchmark/new_case.rb` makes it available as `bin/benchmark new_case`.
 Any arguments after the script name are forwarded to that script. Invalid names
