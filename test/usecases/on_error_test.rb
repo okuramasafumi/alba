@@ -40,6 +40,12 @@ class OnErrorTest < Minitest::Test
     on_error :nullify
   end
 
+  class UserResourceWithTransformKeys < UserResource
+    transform_keys :lower_camel
+    attributes :email_address
+    on_error :nullify
+  end
+
   class UserResource4 < UserResource
     on_error do |error, _, key|
       [key, error.message]
@@ -90,6 +96,15 @@ class OnErrorTest < Minitest::Test
       '{"user":{"id":1,"name":"Masafumi OKURA","email":null}}',
       UserResource3.new(@user).serialize
     )
+  end
+
+  def test_on_error_nullify_with_transform_keys
+    with_inflector(:active_support) do
+      assert_equal(
+        '{"user":{"id":1,"name":"Masafumi OKURA","email":null,"emailAddress":null}}',
+        UserResourceWithTransformKeys.new(@user).serialize
+      )
+    end
   end
 
   def test_on_error_block

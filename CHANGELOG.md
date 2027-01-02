@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `on_error :nullify` uses the transformed key with `transform_keys` [#616](https://github.com/okuramasafumi/alba/pull/616)
+
 ## 4.0.3 2026-11-07
 
 ### Fixed
